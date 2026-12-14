@@ -77,3 +77,15 @@ jq --version
 python3 --version
 perl --version
 crictl --version
+psql --version
+pg_dump --version
+pg_restore --version
+pgbench --version
+mysql --version
+mysqldump --version
+mongosh --version
+mongodump --version
+mongorestore --version
+redis-cli --version
+rabbitmqadmin --version
+kcat -V

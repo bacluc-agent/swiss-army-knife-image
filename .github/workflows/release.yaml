@@ -23,8 +23,8 @@ jobs:
         with:
           ref: ${{ env.ref }}
 
-      - name: Build image and run smoke test
-        run: docker compose run --rm --build swiss-army-knife
+      - name: Build image and run smoke test + db/messaging round trips
+        run: docker compose up --build --abort-on-container-exit --exit-code-from swiss-army-knife
 
   build-info:
     permissions:

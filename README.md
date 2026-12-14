@@ -25,6 +25,7 @@ docker run -it --rm ghcr.io/bacluc-agent/swiss-army-knife-image:latest
 - **HTTP/TLS**: `curl` `wget` `wcurl` `openssl` `sqv` `gpg`
 - **System/debug**: `strace` `lsof` `ps` `top` `free` `vmstat` `htop` `atop` `pcp` `dstat` `screen` `vim` `man` `groff` `bash` (with completion) `tar` `gzip` `xxd` `jq` `python3` `perl`
 - **Container runtime**: `crictl`
+- **DB & messaging**: `psql` `pg_dump` `pg_restore` `pgbench` (PostgreSQL 17 client), `mysql` `mysqldump` (MariaDB client), `mongosh` `mongodump` `mongorestore`, `redis-cli`, `rabbitmqadmin` (v2 native binary), `kcat`
 
 The canonical list lives in [`test/tools.txt`](test/tools.txt): one tool per
 line with the exact flag CI executes (a bare name means a presence-only
@@ -37,8 +38,14 @@ its version/help invocation does not exit 0.
   updates, like every Debian package.
 - `crictl` is pinned via `ARG CRICTL_VERSION` in the
   [`Containerfile`](Containerfile), with a Renovate annotation.
+- The DB/messaging clients `mongosh` and `rabbitmqadmin` are pinned via
+  `ARG`s in the [`Containerfile`](Containerfile), with Renovate annotations;
+  the MongoDB database tools ship no GitHub releases and are bumped manually
+  (see the `shortcut:` comment in the `Containerfile`).
 - [Renovate](renovate.json) keeps the pins fresh: 14-day minimum release age,
-  patch and minor bumps automerge, major bumps get a labeled PR.
+  patch and minor bumps automerge, major bumps get a labeled PR. It also
+  holds the compose `postgres` service on major 17 to stay in lockstep with
+  the trixie client.
 
 ## Releases and tags
 
@@ -54,10 +61,12 @@ its version/help invocation does not exit 0.
 ## Development
 
 ```bash
-docker compose run --rm --build swiss-army-knife
+docker compose up --build --abort-on-container-exit --exit-code-from swiss-army-knife
 ```
 
-builds the image and runs the smoke test.
+builds the image and runs the full smoke test plus round trips (query, dump
+and restore) against disposable `postgres`/`mysql`/`mongo`/`redis`/`rabbitmq`/
+`kafka` compose services — well-known test-only credentials, no secrets.
 
 ## License
 

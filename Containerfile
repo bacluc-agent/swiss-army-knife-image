@@ -70,5 +70,59 @@ RUN curl -fsSL \
  && tar -xzf /tmp/crictl.tar.gz -C /usr/local/bin crictl \
  && rm /tmp/crictl.tar.gz
 
+# DB and messaging clients, Debian-native where possible (not pinned: they
+# float with trixie). pgbench: postgresql-contrib no longer exists in trixie
+# and the binary lives in the postgresql-17 server package; extract only
+# pgbench instead of installing the server (+~127MB libllvm19).
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      postgresql-client-17 \
+      default-mysql-client \
+      redis-tools \
+      kcat \
+ && mkdir -p /etc/postgresql-common \
+ && printf '[create_main_cluster]\ncreate_main_cluster = false\n' > /etc/postgresql-common/createcluster.conf \
+ && apt-get download postgresql-17 \
+ && dpkg-deb -x postgresql-17_*.deb /tmp/pgdeb \
+ && install -D -m755 /tmp/pgdeb/usr/lib/postgresql/17/bin/pgbench /usr/lib/postgresql/17/bin/pgbench \
+ && rm -rf /tmp/pgdeb /postgresql-17_*.deb \
+ && apt-get clean \
+ && rm -rf /var/lib/apt/lists/*
+
+# mongosh + database tools from mongodb.org. The trixie index ships both for
+# amd64 but database-tools only for amd64; arm64 database-tools comes from
+# the Ubuntu noble index of the same version (deps work on trixie).
+# renovate: datasource=github-releases depName=mongodb-js/mongosh
+ARG MONGOSH_VERSION=2.14.4
+# shortcut: mongodb-database-tools ships no GitHub releases; bump
+# MONGODB_DATABASE_TOOLS_VERSION manually from repo.mongodb.org (amd64 and
+# arm64 indexes move in lockstep), when Renovate coverage for it is needed
+ARG MONGODB_DATABASE_TOOLS_VERSION=100.20.1
+RUN curl -fsSL https://pgp.mongodb.com/server-9.asc | gpg --dearmor -o /usr/share/keyrings/mongodb-server-9.gpg \
+ && echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-9.gpg arch=amd64,arm64 ] https://repo.mongodb.org/apt/debian trixie/mongodb-org/9.0 main" > /etc/apt/sources.list.d/mongodb-org-9.0.list \
+ && echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-9.gpg arch=arm64 ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/9.0 multiverse" > /etc/apt/sources.list.d/mongodb-org-9.0-arm64.list \
+ && apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      mongodb-mongosh="$MONGOSH_VERSION" \
+      mongodb-database-tools="$MONGODB_DATABASE_TOOLS_VERSION" \
+ && apt-get clean \
+ && rm -rf /var/lib/apt/lists/*
+# shortcut: on arm64 the noble index also offers mongodb-mongosh; if its
+# version ever diverges from trixie's, pin the mongosh apt candidate per arch
+
+# rabbitmqadmin v2 is a self-contained native binary from GitHub releases
+# (v1 needed Python; the issue text assumed v1's deps — not needed anymore).
+# renovate: datasource=github-releases depName=rabbitmq/rabbitmqadmin-ng
+ARG RABBITMQADMIN_VERSION=2.35.0
+RUN set -eu; \
+    case "${TARGETARCH}" in \
+      amd64) triple=x86_64-unknown-linux-gnu ;; \
+      arm64) triple=aarch64-unknown-linux-gnu ;; \
+      *) echo "unsupported TARGETARCH ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL -o /usr/local/bin/rabbitmqadmin \
+      "https://github.com/rabbitmq/rabbitmqadmin-ng/releases/download/v${RABBITMQADMIN_VERSION}/rabbitmqadmin-${RABBITMQADMIN_VERSION}-${triple}" \
+ && chmod 0755 /usr/local/bin/rabbitmqadmin
+
 # doks-debug parity: plain bash, no entrypoint.
 CMD ["/bin/bash"]
