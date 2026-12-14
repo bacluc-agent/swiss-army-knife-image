@@ -1,0 +1,11 @@
+services:
+  swiss-army-knife:
+    image: ${REGISTRY:-ghcr.io}/${REPO_OWNER:-bacluc-agent}/${REPO_NAME:-swiss-army-knife-image}:${VERSION:-local}
+    # dockerfile must be explicit: the release workflow's build-info job
+    # derives the build path as context + "/" + dockerfile from this file.
+    build:
+      context: .
+      dockerfile: Containerfile
+    volumes:
+      - ./test:/test:ro
+    command: ["/bin/bash", "/test/smoke-test.sh"]

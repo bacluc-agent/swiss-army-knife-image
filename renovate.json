@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "automergeType": "branch",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/Containerfile/"],
+      "matchStrings": [
+        "datasource=(?<datasource>.*?) depName=(?<depName>.*?)( versioning=(?<versioning>.*?))?\\s(ENV|ARG) .*?_VERSION=(?<currentValue>.*)\\s",
+        "datasource=(?<datasource>.*?) depName=(?<depName>.*?)( versioning=(?<versioning>.*?))?\\s.*?_VERSION=(?<currentValue>.*)\\s"
+      ],
+      "extractVersionTemplate": "^v(?<version>.*)$",
+      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+    }
+  ],
+  "extends": ["config:recommended"],
+  "minimumReleaseAge": "14 days",
+  "packageRules": [
+    {
+      "matchManagers": ["dockerfile", "regex"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true,
+      "labels": ["bump:patch"]
+    },
+    {
+      "matchManagers": ["dockerfile", "regex"],
+      "matchUpdateTypes": ["minor"],
+      "automerge": true,
+      "labels": ["bump:minor"]
+    },
+    {
+      "matchManagers": ["dockerfile", "regex"],
+      "matchUpdateTypes": ["major"],
+      "labels": ["bump:major"]
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "labels": ["dependency"]
+    }
+  ],
+  "prConcurrentLimit": 0,
+  "prHourlyLimit": 0,
+  "rebaseWhen": "conflicted",
+  "separateMinorPatch": true
+}

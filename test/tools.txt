@@ -1,0 +1,79 @@
+# One tool per line: "<tool> [flag...]" — the line must exit 0 when executed;
+# bare "<tool>" = presence-only check (the tool has no exit-0 version/help flag).
+# PR 2 appends db/messaging clients to this same list.
+dig -v
+host -V
+nslookup
+nsupdate
+delv -h
+mdig -h
+ip -Version
+ss -V
+ifconfig --version
+netstat --version
+route --version
+arp --version
+ping -V
+ping6 -V
+mtr --version
+traceroute --version
+traceroute6 --version
+telnet --help
+nc -h
+ncat --version
+httping --version
+lft --help
+tcptraceroute -h
+conntrack -V
+iptables --version
+nft --version
+bridge -Version
+tc -Version
+bpftool version
+xdp-loader
+xdpdump
+tcpdump --version
+tshark --version
+termshark --version
+dumpcap --version
+editcap --version
+capinfos --version
+mergecap --version
+text2pcap --version
+rawshark --version
+arpspoof
+dnsspoof
+macof
+urlsnarf
+tcpkill
+tcpnice
+sshmitm
+webmitm
+curl --version
+wget --version
+wcurl --version
+openssl --version
+sqv --version
+gpg --version
+strace -V
+lsof -v
+ps --version
+top --version
+free --version
+vmstat --version
+htop --version
+atop -V
+pcp --version
+dstat --help
+screen --version
+vim --version
+man --version
+groff --version
+bash --version
+tar --version
+gzip --version
+xxd --version
+jq --version
+python3 --version
+perl --version
+crictl --version
