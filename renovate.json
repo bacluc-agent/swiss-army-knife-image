@@ -36,12 +36,6 @@
     {
       "matchManagers": ["github-actions"],
       "labels": ["dependency"]
-    },
-    {
-      "matchDepNames": ["postgres"],
-      "matchManagers": ["docker-compose"],
-      "allowedVersions": "/^17/",
-      "description": "trixie psql/pg_dump client is major 17; keep the compose server major in lockstep until the client major changes"
     }
   ],
   "prConcurrentLimit": 0,

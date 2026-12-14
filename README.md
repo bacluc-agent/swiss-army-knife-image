@@ -25,7 +25,8 @@ docker run -it --rm ghcr.io/bacluc-agent/swiss-army-knife-image:latest
 - **HTTP/TLS**: `curl` `wget` `wcurl` `openssl` `sqv` `gpg`
 - **System/debug**: `strace` `lsof` `ps` `top` `free` `vmstat` `htop` `atop` `pcp` `dstat` `screen` `vim` `man` `groff` `bash` (with completion) `tar` `gzip` `xxd` `jq` `python3` `perl`
 - **Container runtime**: `crictl`
-- **DB & messaging**: `psql` `pg_dump` `pg_restore` `pgbench` (PostgreSQL 17 client), `mysql` `mysqldump` (MariaDB client), `mongosh` `mongodump` `mongorestore`, `redis-cli`, `rabbitmqadmin` (v2 native binary), `kcat`
+- PostgreSQL 18 clients (`psql` `pg_dump` `pg_restore` `pgbench`) and `libpq.so.5` are copied from the `postgres:18-trixie` build stage; Debian's client package ships no `pgbench`.
+- **DB & messaging**: `psql` `pg_dump` `pg_restore` `pgbench` (PostgreSQL 18 client), `mysql` `mysqldump` (MariaDB client), `mongosh` `mongodump` `mongorestore`, `redis-cli`, `rabbitmqadmin` (v2 native binary), `kcat`
 
 The canonical list lives in [`test/tools.txt`](test/tools.txt): one tool per
 line with the exact flag CI executes (a bare name means a presence-only
@@ -43,16 +44,14 @@ its version/help invocation does not exit 0.
   the MongoDB database tools ship no GitHub releases and are bumped manually
   (see the `shortcut:` comment in the `Containerfile`).
 - [Renovate](renovate.json) keeps the pins fresh: 14-day minimum release age,
-  patch and minor bumps automerge, major bumps get a labeled PR. It also
-  holds the compose `postgres` service on major 17 to stay in lockstep with
-  the trixie client.
+  patch and minor bumps automerge, major bumps get a labeled PR.
 
 ## Releases and tags
 
 - A pull request labeled `bump:patch`, `bump:minor` or `bump:major` gets a
   `vX.Y.Z` tag pushed on merge (the `Autorelease` workflow via
   [pr-label-tag-action](https://github.com/projectsyn/pr-label-tag-action)).
-- The release workflow then builds `linux/amd64` + `linux/arm64` and pushes
+- The release workflow then builds `linux/amd64` and pushes
   image tags: `sha` (every push), `nightly` (pushes to `main`), the semver tag
   and `latest` (`v*` tags).
 - Every `v*` tag also gets a GitHub Release with auto-generated notes.

@@ -1,6 +1,5 @@
 # One tool per line: "<tool> [flag...]" — the line must exit 0 when executed;
 # bare "<tool>" = presence-only check (the tool has no exit-0 version/help flag).
-# PR 2 appends db/messaging clients to this same list.
 dig -v
 host -V
 nslookup

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Round-trip test for PR 2 db/messaging clients.
+# Round-trip test for the db/messaging clients.
 # Runs INSIDE the built image, against compose services on the same network.
 set -euo pipefail
 fail() { echo "FAIL: $*" >&2; exit 1; }

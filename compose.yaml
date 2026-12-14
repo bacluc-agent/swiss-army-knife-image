@@ -1,5 +1,3 @@
-# Round-trip test services (disposable, well-known creds, no secrets).
-# swiss-army-knife is the image under test, started on the same compose network.
 services:
   swiss-army-knife:
     image: ${REGISTRY:-ghcr.io}/${REPO_OWNER:-bacluc-agent}/${REPO_NAME:-swiss-army-knife-image}:${VERSION:-local}
@@ -25,7 +23,7 @@ services:
       kafka:
         condition: service_started
   postgres:
-    image: postgres:17.12
+    image: postgres:18.7
     environment:
       POSTGRES_PASSWORD: test
     healthcheck:
