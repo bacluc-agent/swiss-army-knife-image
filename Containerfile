@@ -10,6 +10,8 @@ ARG MONGOSH_VERSION=2.14.4
 ARG MONGODB_DATABASE_TOOLS_VERSION=100.20.1
 # renovate: datasource=github-releases depName=rabbitmq/rabbitmqadmin-ng
 ARG RABBITMQADMIN_VERSION=2.35.0
+# pgbench: the client package has no pgbench; extract it from the
+# postgresql-18 server deb instead of installing the server.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       ca-certificates \
