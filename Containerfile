@@ -35,10 +35,10 @@ RUN apt-get update \
       "https://github.com/rabbitmq/rabbitmqadmin-ng/releases/download/v${RABBITMQADMIN_VERSION}/rabbitmqadmin-${RABBITMQADMIN_VERSION}-x86_64-unknown-linux-gnu" \
  && chmod 0755 /usr/local/bin/rabbitmqadmin \
  && mkdir -p /out/bin /out/lib \
- && for b in /usr/lib/postgresql/18/bin/psql /usr/lib/postgresql/18/bin/pg_dump /usr/lib/postgresql/18/bin/pg_restore /usr/lib/postgresql/18/bin/pgbench /usr/lib/postgresql/18/bin/pg_isready /usr/bin/mysql /usr/bin/mysqldump /usr/bin/redis-cli /usr/bin/kcat /usr/bin/mongosh /usr/bin/mongodump /usr/bin/mongorestore /usr/bin/mongostat /usr/bin/mongotop /usr/bin/mongofiles /usr/bin/mongoexport /usr/bin/mongoimport /usr/bin/bsondump /usr/local/bin/rabbitmqadmin; do cp -L "$b" /out/bin/; done \
+ && for b in /usr/lib/postgresql/18/bin/psql /usr/lib/postgresql/18/bin/pg_dump /usr/lib/postgresql/18/bin/pg_restore /usr/lib/postgresql/18/bin/pgbench /usr/lib/postgresql/18/bin/pg_isready /usr/bin/mysql /usr/bin/mysqldump /usr/bin/redis-cli /usr/bin/kcat /usr/bin/mongosh /usr/bin/mongodump /usr/bin/mongorestore /usr/local/bin/rabbitmqadmin; do cp -L "$b" /out/bin/; done \
  && cp -L /usr/lib/mongosh_crypt_v1.so /out/lib/mongosh_crypt_v1.so \
  && mkdir -p /out/lib/mariadb3/plugin && cp -L /usr/lib/x86_64-linux-gnu/libmariadb3/plugin/*.so /out/lib/mariadb3/plugin/ \
- && ldd /out/bin/* 2>/dev/null | awk '/=> \/|=> \//{print $3}' | sort -u | while read -r lib; do base=$(basename "$lib"); case "$base" in libc.so.*|libm.so.*|libdl.so.*|libpthread.so.*|librt.so.*|ld-linux*) ;; *) [ -f "$lib" ] && cp -L "$lib" /out/lib/ 2>/dev/null || true ;; esac; done
+ && ldd /out/bin/* /out/lib/mariadb3/plugin/*.so 2>/dev/null | awk '/=> \/|=> \//{print $3}' | sort -u | while read -r lib; do base=$(basename "$lib"); case "$base" in libc.so.*|libm.so.*|libdl.so.*|libpthread.so.*|librt.so.*|ld-linux*) ;; *) [ -f "$lib" ] && cp -L "$lib" /out/lib/ 2>/dev/null || true ;; esac; done
 
 FROM debian:trixie
 
@@ -110,8 +110,8 @@ RUN curl -fsSL \
 
 COPY --from=clients /out/bin/ /usr/local/bin/
 COPY --from=clients /out/lib/ /usr/local/lib/db-clients/
-COPY --from=clients /usr/lib/mongosh_crypt_v1.so /usr/lib/mongosh_crypt_v1.so
 RUN echo /usr/local/lib/db-clients > /etc/ld.so.conf.d/db-clients.conf && ldconfig \
+ && ln -s /usr/local/lib/db-clients/mongosh_crypt_v1.so /usr/lib/mongosh_crypt_v1.so \
  && mkdir -p /usr/lib/x86_64-linux-gnu/libmariadb3 \
  && ln -s /usr/local/lib/db-clients/mariadb3/plugin /usr/lib/x86_64-linux-gnu/libmariadb3/plugin
 
