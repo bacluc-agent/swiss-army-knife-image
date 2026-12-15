@@ -1,10 +1,6 @@
 # Maintained swiss-army-knife debug container, successor of
 # ghcr.io/digitalocean-packages/doks-debug. Base: Debian 13 (trixie), same
 # distro as doks-debug so its toolset installs unchanged.
-FROM postgres:18-trixie AS pg
-# Debian's client package has no pgbench; copy pg 18 binaries + matching libpq
-# from this stage instead of extracting the server deb.
-
 FROM debian:trixie AS clients
 # renovate: datasource=github-releases depName=mongodb-js/mongosh
 ARG MONGOSH_VERSION=2.14.4
@@ -19,15 +15,30 @@ RUN apt-get update \
       ca-certificates \
       curl \
       gnupg \
+ && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /usr/share/keyrings/pgdg.gpg \
+ && echo "deb [signed-by=/usr/share/keyrings/pgdg.gpg] http://apt.postgresql.org/pub/repos/apt trixie-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
  && curl -fsSL https://pgp.mongodb.com/server-9.asc | gpg --dearmor -o /usr/share/keyrings/mongodb-server-9.gpg \
  && echo "deb [ signed-by=/usr/share/keyrings/mongodb-server-9.gpg arch=amd64 ] https://repo.mongodb.org/apt/debian trixie/mongodb-org/9.0 main" > /etc/apt/sources.list.d/mongodb-org-9.0.list \
  && apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      postgresql-client-18 \
+      default-mysql-client \
+      redis-tools \
+      kcat \
       mongodb-mongosh="$MONGOSH_VERSION" \
       mongodb-database-tools="$MONGODB_DATABASE_TOOLS_VERSION" \
+ && apt-get download postgresql-18 \
+ && dpkg-deb -x postgresql-18_*.deb /tmp/pgdeb \
+ && install -D -m755 /tmp/pgdeb/usr/lib/postgresql/18/bin/pgbench /usr/lib/postgresql/18/bin/pgbench \
+ && rm -rf /tmp/pgdeb postgresql-18_*.deb \
  && curl -fsSL -o /usr/local/bin/rabbitmqadmin \
       "https://github.com/rabbitmq/rabbitmqadmin-ng/releases/download/v${RABBITMQADMIN_VERSION}/rabbitmqadmin-${RABBITMQADMIN_VERSION}-x86_64-unknown-linux-gnu" \
- && chmod 0755 /usr/local/bin/rabbitmqadmin
+ && chmod 0755 /usr/local/bin/rabbitmqadmin \
+ && mkdir -p /out/bin /out/lib \
+ && for b in /usr/lib/postgresql/18/bin/psql /usr/lib/postgresql/18/bin/pg_dump /usr/lib/postgresql/18/bin/pg_restore /usr/lib/postgresql/18/bin/pgbench /usr/lib/postgresql/18/bin/pg_isready /usr/bin/mysql /usr/bin/mysqldump /usr/bin/redis-cli /usr/bin/kcat /usr/bin/mongosh /usr/bin/mongodump /usr/bin/mongorestore /usr/bin/mongostat /usr/bin/mongotop /usr/bin/mongofiles /usr/bin/mongoexport /usr/bin/mongoimport /usr/bin/bsondump /usr/local/bin/rabbitmqadmin; do cp -L "$b" /out/bin/; done \
+ && cp -L /usr/lib/mongosh_crypt_v1.so /out/lib/mongosh_crypt_v1.so \
+ && mkdir -p /out/lib/mariadb3/plugin && cp -L /usr/lib/x86_64-linux-gnu/libmariadb3/plugin/*.so /out/lib/mariadb3/plugin/ \
+ && ldd /out/bin/* 2>/dev/null | awk '/=> \/|=> \//{print $3}' | sort -u | while read -r lib; do base=$(basename "$lib"); case "$base" in libc.so.*|libm.so.*|libdl.so.*|libpthread.so.*|librt.so.*|ld-linux*) ;; *) [ -f "$lib" ] && cp -L "$lib" /out/lib/ 2>/dev/null || true ;; esac; done
 
 FROM debian:trixie
 
@@ -97,33 +108,12 @@ RUN curl -fsSL \
  && tar -xzf /tmp/crictl.tar.gz -C /usr/local/bin crictl \
  && rm /tmp/crictl.tar.gz
 
-RUN apt-get update \
- && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      default-mysql-client \
-      redis-tools \
-      kcat \
-      libgssapi-krb5-2 \
-      libldap2 \
-      liblz4-1 \
-      libreadline8t64 \
-      libxxhash0 \
-      libzstd1 \
- && apt-get clean \
- && rm -rf /var/lib/apt/lists/*
-
-COPY --from=pg \
-  /usr/lib/postgresql/18/bin/psql \
-  /usr/lib/postgresql/18/bin/pg_dump \
-  /usr/lib/postgresql/18/bin/pg_restore \
-  /usr/lib/postgresql/18/bin/pgbench \
-  /usr/lib/postgresql/18/bin/pg_isready \
-  /usr/local/bin/
-COPY --from=pg /usr/lib/x86_64-linux-gnu/libpq.so.5 /usr/lib/x86_64-linux-gnu/libpq.so.5
-COPY --from=clients /usr/bin/mongo* /usr/bin/
-COPY --from=clients /usr/bin/bsondump /usr/bin/bsondump
+COPY --from=clients /out/bin/ /usr/local/bin/
+COPY --from=clients /out/lib/ /usr/local/lib/db-clients/
 COPY --from=clients /usr/lib/mongosh_crypt_v1.so /usr/lib/mongosh_crypt_v1.so
-COPY --from=clients /usr/local/bin/rabbitmqadmin /usr/local/bin/rabbitmqadmin
-RUN ldconfig
+RUN echo /usr/local/lib/db-clients > /etc/ld.so.conf.d/db-clients.conf && ldconfig \
+ && mkdir -p /usr/lib/x86_64-linux-gnu/libmariadb3 \
+ && ln -s /usr/local/lib/db-clients/mariadb3/plugin /usr/lib/x86_64-linux-gnu/libmariadb3/plugin
 
 # doks-debug parity: plain bash, no entrypoint.
 CMD ["/bin/bash"]

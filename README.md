@@ -25,8 +25,7 @@ docker run -it --rm ghcr.io/bacluc-agent/swiss-army-knife-image:latest
 - **HTTP/TLS**: `curl` `wget` `wcurl` `openssl` `sqv` `gpg`
 - **System/debug**: `strace` `lsof` `ps` `top` `free` `vmstat` `htop` `atop` `pcp` `dstat` `screen` `vim` `man` `groff` `bash` (with completion) `tar` `gzip` `xxd` `jq` `python3` `perl`
 - **Container runtime**: `crictl`
-- PostgreSQL 18 clients (`psql` `pg_dump` `pg_restore` `pgbench`) and `libpq.so.5` are copied from the `postgres:18-trixie` build stage; Debian's client package ships no `pgbench`.
-- **DB & messaging**: `psql` `pg_dump` `pg_restore` `pgbench` (PostgreSQL 18 client), `mysql` `mysqldump` (MariaDB client), `mongosh` `mongodump` `mongorestore`, `redis-cli`, `rabbitmqadmin` (v2 native binary), `kcat`
+- **DB & messaging**: `psql` `pg_dump` `pg_restore` `pgbench` `pg_isready` (PostgreSQL 18 client from PGDG), `mysql` `mysqldump` (MariaDB client), `mongosh` `mongodump` `mongorestore`, `redis-cli`, `rabbitmqadmin` (v2), `kcat`
 
 The canonical list lives in [`test/tools.txt`](test/tools.txt): one tool per
 line with the exact flag CI executes (a bare name means a presence-only
