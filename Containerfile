@@ -2,6 +2,7 @@
 # ghcr.io/digitalocean-packages/doks-debug. Base: Debian 13 (trixie), same
 # distro as doks-debug so its toolset installs unchanged.
 FROM debian:trixie AS clients
+RUN test "$(dpkg --print-architecture)" = amd64 || (echo "This image supports amd64 only" >&2; exit 1)
 # renovate: datasource=github-releases depName=mongodb-js/mongosh
 ARG MONGOSH_VERSION=2.14.4
 # shortcut: mongodb-database-tools ships no GitHub releases; bump
@@ -43,6 +44,7 @@ RUN apt-get update \
  && ldd /out/bin/* /out/lib/mariadb3/plugin/*.so 2>/dev/null | awk '/=> \/|=> \//{print $3}' | sort -u | while read -r lib; do base=$(basename "$lib"); case "$base" in libc.so.*|libm.so.*|libdl.so.*|libpthread.so.*|librt.so.*|ld-linux*) ;; *) [ -f "$lib" ] && cp -L "$lib" /out/lib/ 2>/dev/null || true ;; esac; done
 
 FROM debian:trixie
+RUN test "$(dpkg --print-architecture)" = amd64 || (echo "This image supports amd64 only" >&2; exit 1)
 
 # doks-debug toolset. Debian-native packages are deliberately NOT pinned:
 # they float with trixie security updates (like every Debian package).
